@@ -1,0 +1,77 @@
+<mujoco model="marco">
+    <compiler angle="degree"/>
+    <option gravity="0 0 -9.81" timestep="0.002"/>
+
+    <default>
+        <joint damping="0.2" armature="0.001"/>
+        <default class="big_servo">
+            <position kp="5" forcerange="-1.43 1.43" inheritrange="1"/>
+        </default>
+        <default class="small_servo">
+            <joint damping="0.03"/>
+            <position kp="0.5" forcerange="-0.18 0.18" inheritrange="1"/>
+        </default>
+    </default>
+
+    <worldbody>
+        <geom name="table" size="0.5 0.5 0.01" type="plane" rgba="0.85 0.85 0.85 1"/>
+        <light pos="0 0 1" dir="0 0 -1"/>
+
+        <geom name="base-box" type="box" size="0.075 0.0785 0.0265" pos="0 -0.0265 0.0265" rgba="0.08 0.08 0.09 1"/>
+
+        <body name="turntable" pos="0 0 0.069">
+            <joint name="base" type="hinge" axis="0 0 1" range="-37.7 37.7"/>
+            <geom name="plate" type="cylinder" size="0.075 0.0035" pos="0 0 -0.0035" rgba="0.08 0.08 0.09 1"/>
+
+            <body name="link1" pos="0 0 0.046">
+                <joint name="shoulder" type="hinge" axis="0 -1 0" range="-21.5 117" class="big_servo"/>
+                <geom name="link1" type="capsule" fromto="0 0 0 0.14 0 0" size="0.012" rgba="0.08 0.08 0.09 1"/>
+
+                <body name="forearm" pos="0.14 0 0">
+                    <joint name="elbow" type="hinge" axis="0 -1 0" range="-134.6 -0.9" class="big_servo"/>
+                    <geom name="forearm" type="capsule" fromto="0 0 0 0.14 0 0" size="0.011" rgba="0.96 0.45 0.66 1"/>
+
+                    <body name="gripper" pos="0.14 0 0">
+                        <joint name="wrist" type="hinge" axis="0 -1 0" range="-50.7 13" class="small_servo"/>
+                        <!-- Wrist bracket: 36 mm from the wrist axis to the underside of the palm (40_forearm.py, D_W) -->
+                        <geom name="wrist" type="capsule" fromto="0 0 0 0.034 0 0" size="0.008" rgba="0.08 0.08 0.09 1"/>
+                        <!-- Gripper box (frame + cover), palm 4 mm thick: x from 36 to 56 mm -->
+                        <geom name="gripper_box" type="box" pos="0.046 0 0" size="0.010 0.041 0.018" rgba="0.96 0.45 0.66 1"/>
+                        <!-- Reference point: between the jaws, its sphere (r = 5 mm) touching the jaw ends (96 mm from the wrist axis, measured) -->
+                        <site name="tip" pos="0.091 0 0" size="0.005" rgba="1 0 0 1"/>
+
+                        <!-- Jaws: 40 mm long, 36 wide, 5 thick; closed they touch at y = 0, each opens up to 21 mm -->
+                        <body name="finger_l" pos="0.056 0 0">
+                            <joint name="finger_l" type="slide" axis="0 1 0" range="0 0.021" class="small_servo"/>
+                            <geom name="finger_l" type="box" pos="0.020 0.0025 0" size="0.020 0.0025 0.018" rgba="0.08 0.08 0.09 1"/>
+                        </body>
+                        <body name="finger_r" pos="0.056 0 0">
+                            <joint name="finger_r" type="slide" axis="0 -1 0" range="0 0.021" class="small_servo"/>
+                            <geom name="finger_r" type="box" pos="0.020 -0.0025 0" size="0.020 0.0025 0.018" rgba="0.08 0.08 0.09 1"/>
+                        </body>
+                    </body>
+                </body>
+            </body>
+        </body>
+    </worldbody>
+
+    <equality>
+        <joint joint1="finger_r" joint2="finger_l" polycoef="0 1 0 0 0"/>
+    </equality>
+
+    <contact>
+        <exclude body1="finger_l" body2="finger_r"/>
+    </contact>
+
+    <actuator>
+        <position name="base" joint="base" class="big_servo"/>
+        <position name="shoulder" joint="shoulder" class="big_servo"/>
+        <position name="elbow" joint="elbow" class="big_servo"/>
+        <position name="wrist" joint="wrist" class="small_servo"/>
+        <position name="gripper" joint="finger_l" class="small_servo"/>
+    </actuator>
+
+    <keyframe>
+        <key name="neutral" qpos="0 1.0472 -1.5708 -0.5236 0.01 0.01" ctrl="0 1.0472 -1.5708 -0.5236 0.01"/>
+    </keyframe>
+</mujoco>
