@@ -19,7 +19,7 @@ Marco is a 4-DoF arm with a parallel gripper, 3D-printed and driven by hobby ser
 |---|---|
 | Joints | Rotating base; shoulder, elbow and wrist in one vertical plane; parallel gripper |
 | Link lengths | 140 mm shoulder–elbow, 140 mm elbow–wrist, 71 mm wrist–gripper centre |
-| Actuators | 3 × MZ996 servos (15 kg·cm, metal gears) for base, shoulder, elbow; 2 × SG90 for wrist and gripper |
+| Actuators | 3 × MZ996 servos (15 kg·cm, metal gears) for base, shoulder, elbow; 2 × 9 g metal-gear servos (Miuzei) for wrist and gripper |
 | Electronics | Arduino Uno (clone) + PCA9685 servo driver over I²C, separate 5 V 10 A supply |
 | Control | Serial commands from Python; gamepad teleoperation |
 | Structure | 3D-printed PLA parts (Bambu Lab A1 Mini) |
@@ -43,7 +43,7 @@ Marco is a 4-DoF arm with a parallel gripper, 3D-printed and driven by hobby ser
 
 **Shoulder.** Link 1 is a U between the servo horn on one side and a 625ZZ bearing on an M5 pin on the other, so the link is supported on both sides instead of hanging on the servo shaft.
 
-**Forearm, wrist and gripper.** The forearm carries the wrist SG90 in a cradle; the gripper is a rack-and-pinion mechanism with parallel fingers, designed for this arm.
+**Forearm, wrist and gripper.** The forearm carries the wrist servo (9 g, SG90 size) in a cradle; the gripper is a rack-and-pinion mechanism with parallel fingers, designed for this arm.
 
 **Firmware.** `pca_serial` receives `channel angle` lines, moves each joint with its own speed ramp, rejects angles outside each joint's range and replies when the move is over. At power-up every joint goes to a neutral pose.
 
@@ -58,12 +58,12 @@ Hobby servos do not turn exactly as commanded, so each joint was measured on the
 | Base | ψ = 0.754 · (c − 90), counterclockwise seen from above | 0.7° | 40–140 |
 | Shoulder | θ = 0.865 · c − 30.1, link 1 from the table | 0.7° | 10–170 |
 | Elbow | q2 = 0.836 · c − 143.0, forearm from link 1 | 0.8° | 10–170 |
-| Wrist | q3 = −0.910 · c + 49.4, gripper from forearm | 0.1° | 40–110 |
+| Wrist | q3 = −0.910 · c + 49.4, gripper from forearm (measured with the old SG90, to be redone) | 0.1° | 10–170 |
 | Gripper | – | – | 30–150 |
 
 - **Forward kinematics check.** With the calibrated angles, the predicted wrist position matched the measured one within 2 mm.
 - **Backlash.** About 1° on most joints, 2–3° at the base, and about 7° when a link passes vertical and gravity changes side.
-- **Servo horn indexing.** The elbow horn is mounted 4 teeth (about 58°) and the wrist horn 2 teeth (about 36°) away from the mid-travel position, so that the limited servo travel is spent where the arm works: in front of the base and down to the table. As a trade-off the elbow no longer straightens fully (q2 ≤ −1°).
+- **Servo horn indexing.** The elbow horn is mounted 4 teeth (about 58°) and the wrist horn so that the gripper is in line with the forearm at command 54, away from the mid-travel position, so that the limited servo travel is spent where the arm works: in front of the base and down to the table. As a trade-off the elbow no longer straightens fully (q2 ≤ −1°).
 - **Shoulder stall torque at 5 V.** With the arm horizontal and a load hung at the elbow, the shoulder held about 14.6 kg·cm; at a higher load the horn slipped one tooth on the spline.
 
 ## Workspace
@@ -115,7 +115,6 @@ Close the Arduino Serial Monitor first: only one program can use the port.
 ## Known issues
 
 - **Base servo horn engagement.** With the printed servo pads, the base servo shaft enters the horn only partly. On the built arm the horn is pushed fully onto the shaft and held by its centre screw; raising the pads in the base design would remove the need for it.
-- **Wrist servo.** The SG90 at the wrist buzzes slightly while holding a pose and above 110 or below 40 on the servo command; a metal-gear servo of the same size would fix it.
 
 ## Next steps
 

@@ -1,14 +1,13 @@
 /*
-  pca_serial (v4.4)
+  pca_serial (v4.5)
   Type a channel and an angle in the Serial Monitor (e.g. "2 90") and that servo moves there
   in small steps, starting from that joint's last commanded angle.
-  Each joint has its own step size and pause: base, shoulder and elbow 1 deg every 10 ms;
-  wrist and gripper 2 deg every 20 ms (same speed, 100 deg/s), because the SG90 dead band
-  makes 1-deg steps jerky. After the steps, one last pulse lands on the exact angle.
+  Each joint has its own step size and pause (STEP_DEG, STEP_DELAY_MS); since the wrist and
+  gripper SG90s were replaced by metal-gear servos, every joint moves 1 deg every 10 ms (100 deg/s).
+  After the steps, one last pulse lands on the exact angle.
   Channels: 0 base, 1 shoulder, 2 elbow, 3 wrist, 4 gripper.
   Each joint has its own accepted range (ANGLE_MIN, ANGLE_MAX, measured on the arm):
-  base 40-140 (cables), shoulder and elbow 10-170 (full range), wrist 40-110 (it buzzes outside),
-  gripper 30-150. Anything else prints "ERROR!" and nothing moves.
+  base 40-140 (cables), shoulder, elbow and wrist 10-170 (full range), gripper 30-150. Anything else prints "ERROR!" and nothing moves.
   Monitor setting: "New Line", 9600 baud.
 
   At power-up every joint goes to its NEUTRAL angle, one joint at a time. This is the only jump:
@@ -18,7 +17,8 @@
     base      psi = 0.754 * (c - 90)     counterclockwise seen from above when c grows
     shoulder  theta = 0.865 * c - 30.1   link 1 from the table
     elbow     q2 = 0.836 * c - 143.0     forearm from link 1 (0 = in line), forearm in front of vertical
-    wrist     q3 = -0.910 * c + 49.4     gripper from forearm (0 = in line)
+    wrist     q3 = -0.910 * c + 49.4     gripper from forearm (0 = in line); measured with the old
+                                         SG90, to be measured again on the new servo
   Backlash: about 1 deg, 2-3 deg at the base, about 7 deg when the load flips past vertical.
 
   Wiring: Arduino 5V -> PCA VCC, GND -> GND, A4 -> SDA, A5 -> SCL (I2C).
@@ -41,14 +41,14 @@ const int PULSE_MIN_US = 544;
 const int PULSE_MAX_US = 2400;
 
 // Step size (deg) and pause per step (ms), one value per channel (index = channel).
-// Speed = step / pause: 1 deg / 10 ms = 2 deg / 20 ms = 100 deg/s.
-const int STEP_DEG[NUM_JOINTS]      = { 1,  1,  1,  2,  2};
-const int STEP_DELAY_MS[NUM_JOINTS] = {10, 10, 10, 20, 20};
+// Speed = step / pause: 1 deg / 10 ms = 100 deg/s.
+const int STEP_DEG[NUM_JOINTS]      = { 1,  1,  1,  1,  1};
+const int STEP_DELAY_MS[NUM_JOINTS] = {10, 10, 10, 10, 10};
 
 // Accepted command range of each joint (deg), one value per channel (index = channel).
 // Measured with the other joints in the neutral pose.
-const int ANGLE_MIN[NUM_JOINTS] = { 40,  10,  10,  40,  30};
-const int ANGLE_MAX[NUM_JOINTS] = {140, 170, 170, 110, 150};
+const int ANGLE_MIN[NUM_JOINTS] = { 40,  10,  10,  10,  30};
+const int ANGLE_MAX[NUM_JOINTS] = {140, 170, 170, 170, 150};
 
 // Neutral pose, one angle per channel (index = channel): the arm as close to vertical as the
 // elbow allows. Shoulder at 130: link 1 about 82 deg from the table; elbow at 165: forearm about
