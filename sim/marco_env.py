@@ -4,7 +4,7 @@ import gymnasium as gym
 from gymnasium import spaces
 
 class MarcoEnv(gym.Env):
-    def __init__(self, xml_path, max_steps=100, frame_skip=10, locked=(0, 3)):
+    def __init__(self, xml_path, max_steps=100, frame_skip=10, locked=(0, 3), smooth = 0.0):
         super().__init__()
         self.max_steps = max_steps
         self.frame_skip = frame_skip
@@ -16,6 +16,8 @@ class MarcoEnv(gym.Env):
         # locked joints (R1.2): joint index -> fixed angle in radians, taken from the 'neutral' keyframe
         # 0 = base, 3 = wrist. To unlock a joint, leave it out: MarcoEnv(xml, locked=(3,)) frees the base
         self.locked = {j: self.model.key_ctrl[0, j] for j in locked}
+
+        self.smooth = smooth
 
         self.action_space = spaces.Box(low=-1, high=+1, shape=(4,), dtype=np.float32)
         self.observation_space = spaces.Box(low=-np.inf, high=+np.inf, shape=(14,), dtype=np.float32)
@@ -35,6 +37,8 @@ class MarcoEnv(gym.Env):
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
         self.steps = 0
+
+        self.prev_action = np.zeros(4)
 
         while True:
             possible_angles = self.np_random.uniform(self.min, self.max)
@@ -79,6 +83,9 @@ class MarcoEnv(gym.Env):
 
 #   6. reward = minus the distance between the tip and self.target   (as in tip.py)
         reward = - np.linalg.norm(self.data.site("tip").xpos - self.target)
+
+        reward -= self.smooth * np.sum((action - self.prev_action)**2)   # changing the action costs
+        self.prev_action = np.array(action)
 
 #   7. terminated = False   (decided: never, for now)
         terminated = False
