@@ -35,7 +35,7 @@ Marco is a 4-DoF arm with a parallel gripper, 3D-printed and driven by hobby ser
 | 5 | Inverse kinematics in the arm plane | Next |
 | 6 | Null-space motion on the real arm: joints move, the hand stays still | Planned |
 | 7 | Joint position feedback from the servo potentiometers | Planned |
-| 8 | Simulation: MuJoCo model of Marco and a Gymnasium environment (MarcoEnv) for reinforcement learning | In progress |
+| 8 | Simulation: MuJoCo model of Marco, installable as `marco_arm`; reinforcement learning in [marco-rl](https://github.com/nicolimone/marco-rl) | In progress |
 
 ## Design
 
@@ -74,14 +74,15 @@ The gripper centre reaches a thick arc in front of the arm. On the table it reac
 
 ## Simulation
 
-`sim/marco.xml` is a MuJoCo model of Marco built from the same link lengths and joint ranges as the real arm, with position-controlled joints. `sim/marco_env.py` wraps it in a Gymnasium environment, MarcoEnv, for reinforcement learning:
+`sim/marco.xml` is a MuJoCo model of Marco built from the same link lengths and joint ranges as the real arm, with position-controlled joints. The `sim` folder is installable as the Python package `marco_arm`, so other projects can load the model without copying it:
 
-- **Action:** 4 numbers in [−1, 1], one per joint (base, shoulder, elbow, wrist), mapped to joint targets.
-- **Observation:** 14 numbers: 4 joint angles, 4 joint velocities, the target position and the tip-to-target vector.
-- **Reward:** minus the distance between the gripper tip and the target.
-- **Timing:** one agent step is 10 physics steps of 2 ms (20 ms); an episode ends after 100 steps.
+```python
+import mujoco
+from marco_arm import XML_PATH
+model = mujoco.MjModel.from_xml_path(XML_PATH)
+```
 
-This is the first step toward policies trained in simulation and run on the real arm.
+Reinforcement learning on Marco (the Gymnasium environment MarcoEnv and the training scripts) lives in its own repository, [marco-rl](https://github.com/nicolimone/marco-rl).
 
 ## Repository structure
 
@@ -90,7 +91,7 @@ This is the first step toward policies trained in simulation and run on the real
 | `cad/` | Print files (`stl/`), parts in the arm frame (`step/`), part sources (`scripts/`) |
 | `firmware/` | `pca_serial`: the sketch that drives the arm |
 | `python/` | `marco.py` (serial interface, limits, calibration), `demo.py` (three moves), `gamepad_arm.py` (whole arm), `gamepad_test.py` (controller check) |
-| `sim/` | MuJoCo model (`marco.xml`), tip position check (`tip.py`), Gymnasium environment (`marco_env.py`) |
+| `sim/` | MuJoCo model (`marco.xml`), tip position check (`tip.py`); installable as `marco_arm` (`pyproject.toml`) |
 | `media/` | Photos and animations |
 
 ## Usage

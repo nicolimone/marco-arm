@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "marco-arm"
+version = "0.1.0"
+description = "Marco, a robot arm built from scratch: MuJoCo model, importable as marco_arm"
+requires-python = ">=3.10"
+
+[tool.setuptools]
+packages = ["marco_arm"]
+package-dir = { marco_arm = "sim" }
+
+[tool.setuptools.package-data]
+marco_arm = ["*.xml"]
